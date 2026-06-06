@@ -160,7 +160,7 @@ def scalability():
         ax.set_xscale("log"); ax.set_yscale("log")
         ax.set_xlabel("Volume (baris, log)"); ax.set_ylabel("Parsing Time (s, log)")
         ax.set_title("Skalabilitas - {0}".format(ds)); ax.legend()
-    fig.suptitle("Skalabilitas: Parsing Time vs Volume (data nyata; Logram crash di Linux >=10K)")
+    fig.suptitle("Skalabilitas: Parsing Time vs Volume (data nyata; Logram dipatch - sangat lambat di Linux skala besar)")
     _save(fig, "scalability.png")
 
 

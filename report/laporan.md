@@ -14,7 +14,7 @@ Mini project ini membandingkan **5 algoritma log parsing** — **Drain, Spell, I
 1. **Brain adalah parser terbaik secara keseluruhan** — rata-rata **GA = 0.977** dan **FGA = 0.929**, jauh di atas parser lain, dan unggul signifikan secara statistik (Friedman p = 6.5×10⁻⁸). Brain satu-satunya parser yang konsisten tinggi di hampir semua domain.
 2. **Drain** menempati posisi kedua (GA 0.861) dan memiliki **PA tertinggi (0.400)** — template string-nya paling sering identik dengan ground truth.
 3. **Logram paling lemah** akurasinya (GA 0.551, FGA 0.422). Pada data kecil (2k) ia tercepat (~26.000 baris/dtk), tetapi keunggulan ini **tidak bertahan pada data nyata berskala besar** (lihat poin 4) karena pendekatan n-gram-nya cenderung **over-abstraction** (33% template terlalu general).
-4. **Efisiensi sangat bergantung skala & keragaman template** (diuji pada data nyata, HDFS 11 juta baris): Logram yang tampak tercepat pada data kecil justru menjadi **paling lambat pada HDFS 500K (309 s, throughput anjlok ke ~1.600 baris/dtk)** dan **gagal/crash pada Linux ≥10K** saat keragaman template tinggi. Sebaliknya **Drain dan IPLoM paling stabil & cepat** pada volume besar, sedangkan **Brain paling boros memori** (~1,4 GB pada 500K). Kesimpulan efisiensi dari data kecil/replikasi bisa menyesatkan.
+4. **Efisiensi sangat bergantung skala & keragaman template** (data nyata, HDFS 11 juta baris): Logram yang tampak tercepat pada data kecil justru **paling lambat & tidak praktis pada skala besar** — Linux 500K ~2.365 s (211 baris/dtk), HDFS 500K 297 s. *(Branch ini memakai patch agar Logram tidak crash seperti di `main`; lihat §4.4.)* Sebaliknya **Drain & IPLoM paling stabil & cepat**, dan **Brain paling boros memori** (~1,4 GB pada 500K). Kesimpulan efisiensi dari data kecil bisa menyesatkan.
 5. **Kualitas parsing berdampak langsung ke downstream:** pada deteksi anomali berbasis frekuensi, Brain mencapai F1 = 0.978 sedangkan Logram hanya 0.523 — parser buruk memfragmentasi template dan menghasilkan anomali palsu.
 6. **PA rendah untuk semua parser** (terbaik hanya 0.400): PA sangat ketat terhadap konvensi format template, menjadikannya metrik pembeda yang melengkapi GA.
 
@@ -213,23 +213,25 @@ Hyperparameter default per dataset diambil dari konfigurasi resmi `logparser` (l
 
 ### 4.4 Skalabilitas
 
+> **Branch `logram-patch`:** bagian ini memakai **patch robustness Logram** (`logram_patch.py`) yang menangani baris non-format sehingga Logram **tidak lagi crash**. Pada versi `main` (tanpa patch), Logram gagal/crash pada Linux ≥10K.
+
 Kelima parser dijalankan pada HDFS dan Linux di volume **2K, 10K, 50K, 100K, 500K** baris menggunakan **data nyata berskala penuh**: HDFS_v1 (**11,18 juta baris**) dan Linux penuh (**25.567 baris**; volume di atasnya di-cycle). Berbeda dengan replikasi, di sini **jumlah template tumbuh seiring volume** (mis. HDFS: 12 → 35 template; Linux: 262 → 500+), sehingga uji ini mencerminkan beban nyata.
 
 **Volume terbesar (500K baris):**
 | Parser | HDFS time (s) | HDFS mem (MB) | HDFS l/s | Linux time (s) | Linux mem (MB) | Linux l/s |
 | --- | --- | --- | --- | --- | --- | --- |
-| Drain | 95.3 | 527 | 5245 | **84.9** | 498 | **5886** |
-| Spell | 108.1 | 471 | 4624 | 129.8 | 444 | 3852 |
-| IPLoM | 93.5 | 713 | 5348 | 91.7 | 761 | 5450 |
-| Logram | **308.8** | 519 | **1619** | **GAGAL (crash)** | — | — |
-| Brain | 118.1 | **1439** | 4233 | 125.3 | **1452** | 3992 |
+| Drain | 112.4 | 527 | 4450 | **82.8** | 498 | **6039** |
+| Spell | 105.9 | 471 | 4723 | 125.7 | 444 | 3977 |
+| IPLoM | 94.3 | 713 | 5301 | 90.4 | 761 | 5533 |
+| Logram | 297.1 | 519 | 1683 | **2365.1** | 475 | **211** |
+| Brain | 117.2 | **1439** | 4266 | 124.0 | **1452** | 4032 |
 
-**Analisis skalabilitas (data nyata).**
-- **Temuan terpenting — keunggulan kecepatan Logram adalah artefak data kecil.** Pada data nyata yang beragam, Logram **paling lambat di HDFS 500K (309 s, ~1.600 l/s)** dan **crash total pada Linux untuk volume ≥10K** (error `local variable 'message' referenced before assignment`). Penyebabnya: jumlah n-gram/template membengkak pada log beragam, membuat pendekatan kamus n-gram Logram tidak skalabel dan tidak robust. Ini menegaskan bahaya menyimpulkan efisiensi dari data kecil/replikasi.
-- **Drain dan IPLoM paling skalabel & stabil**: throughput relatif konstan 2K→500K (~5.200–5.900 l/s), scaling mendekati linear, dan tidak ada kegagalan. Drain bahkan tercepat di Linux 500K (85 s).
-- **Brain: akurasi terbaik dengan biaya memori tertinggi** (≈1,4–1,45 GB pada 500K vs IPLoM ~0,7–0,76 GB dan lainnya ~0,45–0,53 GB); waktunya moderat (~118–125 s).
-- **Spell** konsisten lebih lambat (~3.850–4.600 l/s).
-- **Implikasi praktis:** untuk pipeline volume tinggi, **Drain/IPLoM paling aman** (cepat, stabil, hemat memori relatif); **Brain** dipakai bila akurasi prioritas dan memori memadai; **Logram dihindari** untuk data berskala besar/beragam.
+**Analisis skalabilitas (data nyata, Logram dipatch).**
+- **Temuan terpenting — keunggulan kecepatan Logram adalah artefak data kecil.** Setelah patch (tidak crash), Logram tetap **tidak praktis pada skala besar yang beragam**: pada **Linux 500K butuh ~2.365 detik (≈39 menit), throughput anjlok ke 211 baris/dtk** (~28× lebih lambat dari Drain 83 s) dengan over-fragmentasi parah (**1.061 template** vs ~500 ground truth). Pada HDFS 500K pun paling lambat (297 s). Jadi kesimpulan kualitatif sama dengan versi `main`: Logram tidak cocok untuk log berskala besar/beragam — bedanya kini "sangat lambat" alih-alih "crash".
+- **Drain dan IPLoM paling skalabel & stabil**: throughput relatif konstan 2K→500K (~5.300–6.000 l/s), scaling mendekati linear. Drain tercepat di Linux 500K (83 s).
+- **Brain: akurasi terbaik dengan biaya memori tertinggi** (≈1,4–1,45 GB pada 500K vs IPLoM ~0,7–0,76 GB dan lainnya ~0,45–0,53 GB); waktunya moderat (~117–124 s).
+- **Spell** konsisten lebih lambat (~3.900–4.700 l/s).
+- **Implikasi praktis:** untuk pipeline volume tinggi, **Drain/IPLoM paling aman**; **Brain** dipakai bila akurasi prioritas dan memori memadai; **Logram dihindari** untuk data berskala besar/beragam (lambat ekstrem walau sudah dipatch).
 
 ![Skalabilitas](../figures/scalability.png)
 
@@ -283,14 +285,14 @@ Deteksi anomali sederhana berbasis frekuensi (template langka, frekuensi ≤ 5 d
 | 5 | Logram | 0.5513 | 0.1736 | 0.4215 | 0.084 | 25911 | 2.36 |
 
 ### 5.2 Trade-off & Pareto
-Pada bidang **akurasi vs kecepatan (2k)**, **Brain mendominasi Pareto front** (akurasi tertinggi, kecepatan kompetitif). Logram menukar akurasi demi kecepatan ekstrem; IPLoM hemat & cepat tapi akurasi sedang; Spell paling lambat. **Namun pada data nyata berskala besar trade-off berubah drastis:** Brain menjadi paling boros memori, sedangkan **Logram justru paling lambat dan bahkan crash** (bukan tercepat seperti pada data kecil). **Drain dan IPLoM menjadi titik kompromi terbaik di skala besar** — cepat, stabil, dan hemat memori relatif.
+Pada bidang **akurasi vs kecepatan (2k)**, **Brain mendominasi Pareto front** (akurasi tertinggi, kecepatan kompetitif). Logram menukar akurasi demi kecepatan ekstrem; IPLoM hemat & cepat tapi akurasi sedang; Spell paling lambat. **Namun pada data nyata berskala besar trade-off berubah drastis:** Brain menjadi paling boros memori, sedangkan **Logram justru paling lambat** (di `main` bahkan crash; di branch ini sudah dipatch namun tetap lambat ekstrem — Linux 500K ~39 menit). **Drain dan IPLoM menjadi titik kompromi terbaik di skala besar** — cepat, stabil, dan hemat memori relatif.
 
 ### 5.3 Rekomendasi untuk pipeline AIOps
 **Brain direkomendasikan sebagai parser default** untuk forensik/AIOps:
 1. Akurasi grouping & template tertinggi dan paling konsisten lintas domain.
 2. Robust terhadap hyperparameter (mengurangi beban tuning per-dataset — kelemahan Drain).
 3. Menghasilkan sinyal downstream (anomaly detection) paling bersih.
-4. **Catatan skala:** memori Brain tumbuh paling cepat (≈1,4 GB pada 500K). Untuk volume sangat tinggi dengan sumber daya terbatas, **Drain atau IPLoM** adalah alternatif paling praktis (cepat & stabil pada uji data nyata, akurasi peringkat 2–4). **Logram tidak disarankan** untuk data berskala besar/beragam karena lambat dan tidak robust (gagal pada Linux ≥10K).
+4. **Catatan skala:** memori Brain tumbuh paling cepat (≈1,4 GB pada 500K). Untuk volume sangat tinggi dengan sumber daya terbatas, **Drain atau IPLoM** adalah alternatif paling praktis (cepat & stabil pada uji data nyata, akurasi peringkat 2–4). **Logram tidak disarankan** untuk data berskala besar/beragam: bahkan setelah dipatch agar tidak crash, ia sangat lambat (Linux 500K ~39 menit) dan over-fragmentasi.
 
 Logram tidak disarankan untuk analytics yang menuntut akurasi.
 
@@ -298,7 +300,7 @@ Logram tidak disarankan untuk analytics yang menuntut akurasi.
 
 ## 6. Ancaman Validitas & Keterbatasan
 - **Skala data:** evaluasi akurasi memakai 2.000 baris/sistem (ground truth corrected). Skalabilitas memakai **data nyata** (HDFS_v1 11,18 juta baris; Linux penuh 25.567 baris, volume di atasnya di-cycle), sehingga mencerminkan pertumbuhan ruang template yang sebenarnya.
-- **Kegagalan Logram pada Linux ≥10K** (error internal `message referenced before assignment`) adalah keterbatasan parser/implementasi, bukan harness; di-handle secara graceful (dicatat sebagai gagal) dan menjadi temuan robustness.
+- **Bug Logram upstream** (`tokenSpliter` melempar `message referenced before assignment` pada baris non-format) adalah keterbatasan parser/implementasi, bukan harness. Branch `logram-patch` menambahkan patch robustness (`logram_patch.py`) sehingga Logram tidak crash; setelah dipatch Logram tetap sangat lambat & over-fragmentasi pada skala besar — keduanya menunjukkan Logram tidak cocok untuk log berskala besar/beragam.
 - **Cakupan parser:** 5 dari banyak parser (sesuai scope tugas). Parser stokastik/ML/LLM tidak diuji; karenanya CV = 0 untuk semua parser deterministik.
 - **PA & format template:** PA sensitif terhadap konvensi wildcard/regex; sebagian perbedaan PA mencerminkan gaya penulisan template.
 - **Hyperparameter:** memakai default per-dataset dari konfigurasi resmi (best-effort default, bukan tuning seragam).
@@ -306,7 +308,7 @@ Logram tidak disarankan untuk analytics yang menuntut akurasi.
 ---
 
 ## 7. Kesimpulan
-Dari studi komparatif 5 algoritma pada 16 dataset (ground truth corrected), **Brain adalah algoritma terbaik dan paling praktis**: akurasi grouping (GA 0.977) dan template (FGA 0.929) tertinggi, robust terhadap hyperparameter, dan menghasilkan sinyal downstream paling bersih, dengan keunggulan signifikan secara statistik. Drain runner-up (PA tertinggi, hemat memori). Logram tercepat pada data kecil namun akurasi terburuk; pada uji **data nyata berskala besar** keunggulan kecepatannya runtuh (paling lambat pada HDFS 500K dan crash pada Linux ≥10K), sementara Brain paling boros memori dan **Drain/IPLoM justru paling stabil & efisien**. Studi ini menegaskan dua hal: **pemilihan algoritma log parsing berdampak langsung pada kualitas pipeline AIOps hilir**, dan **kesimpulan efisiensi harus divalidasi pada data berskala nyata, bukan sampel kecil/replikasi**.
+Dari studi komparatif 5 algoritma pada 16 dataset (ground truth corrected), **Brain adalah algoritma terbaik dan paling praktis**: akurasi grouping (GA 0.977) dan template (FGA 0.929) tertinggi, robust terhadap hyperparameter, dan menghasilkan sinyal downstream paling bersih, dengan keunggulan signifikan secara statistik. Drain runner-up (PA tertinggi, hemat memori). Logram tercepat pada data kecil namun akurasi terburuk; pada uji **data nyata berskala besar** keunggulan kecepatannya runtuh — tanpa patch ia crash pada Linux ≥10K, dan setelah dipatch (branch `logram-patch`) tetap paling lambat (Linux 500K ~39 menit) — sementara Brain paling boros memori dan **Drain/IPLoM justru paling stabil & efisien**. Studi ini menegaskan dua hal: **pemilihan algoritma log parsing berdampak langsung pada kualitas pipeline AIOps hilir**, dan **kesimpulan efisiensi harus divalidasi pada data berskala nyata, bukan sampel kecil/replikasi**.
 
 ---
 

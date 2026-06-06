@@ -8,6 +8,12 @@ Toolkit `logparser` di-import dari paket PyPI (pip install logparser3).
 
 import os
 
+# Aktifkan patch robustness Logram (menangani baris non-format tanpa crash).
+try:
+    import logram_patch  # noqa: F401
+except Exception:
+    pass
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 DATA_DIR = os.path.join(HERE, "data", "loghub_2k_corrected")
