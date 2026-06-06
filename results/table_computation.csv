@@ -1,0 +1,12 @@
+Metrik,Drain,Spell,IPLoM,Logram,Brain
+Parsing Time - HDFS (s),0.2050,0.1878,0.1652,0.1071,0.1756
+Parsing Time - Linux (s),0.1956,0.1841,0.1835,0.0904,0.2235
+Parsing Time - Hadoop (s),0.2006,0.2004,0.2060,0.0776,0.2228
+Peak Memory - HDFS (MB),2.1423,1.9327,2.7925,2.2044,5.7131
+Peak Memory - Linux (MB),2.2740,2.2313,3.4159,2.0688,6.4083
+Throughput rata-rata (baris/dtk),11770.9625,9655.1404,12094.9828,25911.3030,12520.3218
+Jumlah Template - HDFS,16.0000,14.0000,14.0000,23.0000,16.0000
+Jumlah Template - Linux,112.0000,99.0000,98.0000,32.0000,120.0000
+Over-abstraction Rate (%),4.4194,0.9516,2.3525,33.3821,4.6707
+Under-abstraction Rate (%),7.0050,8.5090,4.0034,12.3634,3.1503
+Template Stability CV,0.0000,0.0000,0.0000,0.0000,0.0000

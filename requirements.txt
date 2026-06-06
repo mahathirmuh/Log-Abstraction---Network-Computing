@@ -1,0 +1,14 @@
+# Dependensi mini project — studi komparatif log parsing.
+# Toolkit log parsing diambil dari paket PyPI (BUKAN dari source parent repo).
+logparser3
+regex==2022.3.2
+numpy
+pandas
+scipy
+scikit-learn
+tqdm
+nltk
+# Visualisasi & uji statistik
+matplotlib
+seaborn
+scikit-posthocs

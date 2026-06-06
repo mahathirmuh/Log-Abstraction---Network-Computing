@@ -1,0 +1,6 @@
+Parser,GA,PA,FGA,parse_time_s,throughput,peak_mem_mb,family
+Brain,0.9769,0.3873,0.9287,0.1713,12520.3218,5.7559,Tree-based
+Drain,0.8605,0.3998,0.7500,0.1836,11770.9625,2.2374,Tree-based
+Spell,0.7892,0.2328,0.6298,0.2610,9655.1404,2.6826,Streaming (LCS)
+IPLoM,0.7588,0.1855,0.7650,0.1718,12094.9828,3.0494,Clustering
+Logram,0.5513,0.1736,0.4215,0.0835,25911.3030,2.3580,N-gram

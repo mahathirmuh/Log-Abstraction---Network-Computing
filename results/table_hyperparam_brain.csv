@@ -1,0 +1,4 @@
+Dataset,threshold=2,threshold=3,threshold=4,threshold=5,threshold=6
+HDFS,0.9975,0.9975,0.9975,0.9975,0.9975
+Linux,0.7360,0.8075,0.9960,0.8735,0.8735
+OpenSSH,0.7195,0.9985,0.9985,0.9985,0.9985
