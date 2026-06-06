@@ -4,6 +4,3 @@ __pycache__
 
 # Data skala penuh (besar; diunduh terpisah, lihat README)
 data/fullscale/
-
-# Output parsing antara (regenerable via main.py)
-parsed/
