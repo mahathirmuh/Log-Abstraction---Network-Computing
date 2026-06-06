@@ -67,6 +67,23 @@ Hyperparameter default per dataset diambil dari konfigurasi resmi `logparser` (l
 2. **Parameter Brain yang sebenarnya `threshold` (integer)**, bukan "tau (0.3–0.9)". Sweep Brain pada `threshold ∈ {2,3,4,5,6}`.
 3. **Ground truth corrected** (ICSE 2022) dipakai untuk seluruh metrik.
 
+### 3.6 Desain Eksperimen (Variabel)
+Studi ini berbentuk eksperimen faktorial: beberapa faktor divariasikan, sisanya dijaga konstan, lalu variabel respon diukur.
+
+**Variabel tetap** (dikontrol agar perbandingan adil): dataset `loghub_2k_corrected` (16 sistem, 2.000 baris/sistem); preprocessing default per parser; seed 42; 3 ulangan (dilaporkan rata-rata); environment lokal (Windows, Python 3.9.13); definisi metrik mengikuti ICSE 2019/2022.
+
+**Variabel manipulasi (faktor & level):**
+| Faktor | Level |
+|---|---|
+| Algoritma parser | Drain, Spell, IPLoM, Logram, Brain (5) |
+| Dataset sistem log | 16 sistem loghub |
+| Hyperparameter Drain | depth {2,3,4,5} × st {0.3,0.4,0.5,0.6,0.7} (HDFS, Linux, OpenSSH) |
+| Hyperparameter Brain | threshold {2,3,4,5,6} (koreksi dari "tau" pada dokumen tugas) |
+| Volume log (skalabilitas) | 2K, 10K, 50K, 100K, 500K (HDFS, Linux) |
+| Kategori parser | tree-based, streaming (LCS), n-gram, clustering |
+
+**Variabel respon (diukur):** GA, PA, FGA, jumlah template, over-abstraction rate (%), under-abstraction rate (%), parsing time (detik), peak memory (MB), throughput (baris/dtk), template stability (CV).
+
 ---
 
 ## 4. Hasil & Analisis
@@ -143,6 +160,8 @@ Hyperparameter default per dataset diambil dari konfigurasi resmi `logparser` (l
 - **FGA**: Brain (0.929) memimpin; menariknya IPLoM (0.765) sedikit di atas Drain (0.750) pada FGA meski GA-nya lebih rendah — IPLoM lebih sering membentuk grup yang persis benar walau total grouping-nya kurang akurat.
 
 ![Heatmap GA](../figures/heatmap_GA.png)
+![Heatmap PA](../figures/heatmap_PA.png)
+![Heatmap FGA](../figures/heatmap_FGA.png)
 ![Ranking GA](../figures/bar_ranking_GA.png)
 
 ### 4.2 Performa Komputasi (Tabel 4.4b)
