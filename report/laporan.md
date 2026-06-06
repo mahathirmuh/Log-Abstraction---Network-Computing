@@ -329,3 +329,7 @@ python -m venv .venv
 # atau: .\.venv\Scripts\python.exe main.py --skip-scalability
 ```
 Output: `results/` (CSV + `tables.md`), `figures/` (PNG), laporan ini di `report/laporan.md`.
+
+**Data skala penuh untuk uji skalabilitas** (unduh, ekstrak, letakkan di `data/fullscale/`):
+- HDFS_v1: https://zenodo.org/records/8196385/files/HDFS_v1.zip?download=1 → `data/fullscale/HDFS.log`
+- Linux: https://zenodo.org/records/8196385/files/Linux.tar.gz?download=1 → `data/fullscale/Linux.log`
