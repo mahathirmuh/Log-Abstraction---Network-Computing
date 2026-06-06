@@ -75,7 +75,11 @@ dataset penuh lalu letakkan sebagai `data/fullscale/<Dataset>.log` (mis.
 `data/fullscale/HDFS.log`, `data/fullscale/Linux.log`). `scalability.py` akan otomatis
 memakainya (mengambil N baris pertama) dengan setting/log_format dataset yang sama.
 
-Sumber unduhan (gratis untuk riset/akademik):
+**Tautan unduhan langsung (dipakai pada uji skalabilitas ini):**
+- HDFS_v1: https://zenodo.org/records/8196385/files/HDFS_v1.zip?download=1 → ekstrak, salin `HDFS.log` ke `data/fullscale/HDFS.log`
+- Linux: https://zenodo.org/records/8196385/files/Linux.tar.gz?download=1 → ekstrak, salin `Linux.log` ke `data/fullscale/Linux.log`
+
+Sumber unduhan lain (gratis untuk riset/akademik):
 - Loghub (per dataset, tautan Zenodo di README): https://github.com/logpai/loghub
   - HDFS: https://github.com/logpai/loghub/tree/master/HDFS
   - Linux: https://github.com/logpai/loghub/tree/master/Linux
